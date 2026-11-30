@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ba-main-m-jv02-r1
+  namespace: deployflow-test
+  labels: &id001
+    app.kubernetes.io/name: ba-main-m-jv02-r1
+    app.kubernetes.io/managed-by: deployflow
+    app.kubernetes.io/instance: 796fb2dd-39c5-46a7-a87c-35a5d8baa0b0
+spec:
+  replicas: 1
+  selector:
+    matchLabels: *id001
+  template:
+    metadata:
+      labels: *id001
+      annotations:
+        deployflow.io/config-sha256: 6e38de0ab2b3f8166f6d14c9312b571a44b2e0fd35813fffdbf9ec99c3c2f9dd
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+        fsGroup: 10001
+      containers:
+      - name: ba-main-m-jv02-r1
+        image: ghcr.io/damibegud/m-jv02-seat-allocation:29a98a02026ab1ebdf41cd89a7a47121a4d5948c
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8302
+          name: http
+        envFrom:
+        - configMapRef:
+            name: ba-main-m-jv02-r1-config
+        env: []
+        resources:
+          limits:
+            cpu: 500m
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        readinessProbe:
+          httpGet:
+            path: /status
+            port: http
+        livenessProbe:
+          httpGet:
+            path: /health/live
+            port: http
+        volumeMounts:
+        - name: runtime-tmp
+          mountPath: /tmp
+        startupProbe:
+          httpGet:
+            path: /status
+            port: http
+          periodSeconds: 2
+          failureThreshold: 30
+      volumes:
+      - name: runtime-tmp
+        emptyDir:
+          sizeLimit: 64Mi
